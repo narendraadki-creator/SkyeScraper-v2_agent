@@ -272,4 +272,20 @@ export const fileService = {
     const body = `Please find the project details here:\n${url}`;
     return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   },
+  // Mobile image optimization defaults
+  optimizeImage(url: string, opts?: { maxWidth?: number; quality?: number; format?: 'webp' | 'jpeg' }): string {
+    const { maxWidth = 800, quality = 80, format = 'webp' } = opts || {};
+    // If using a CDN like Supabase storage public URLs, we can append hints if supported.
+    // Fallback: return original URL when transformation is not supported.
+    try {
+      const u = new URL(url);
+      // Example query params some CDNs accept; safe no-op otherwise
+      u.searchParams.set('width', String(maxWidth));
+      u.searchParams.set('quality', String(quality));
+      u.searchParams.set('format', format);
+      return u.toString();
+    } catch {
+      return url;
+    }
+  }
 };

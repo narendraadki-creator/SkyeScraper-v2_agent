@@ -35,6 +35,7 @@ import {
   File,
   FileImage
 } from 'lucide-react';
+import { promotionService } from '../../services/promotionService';
 import { fileService } from '../../services/fileService';
 import { UnitAvailabilitySummary } from '../ui/UnitAvailabilitySummary';
 
@@ -61,6 +62,8 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
   const [toast, setToast] = useState<{ visible: boolean; text: string; type: 'success' | 'error' }>(
     { visible: false, text: '', type: 'success' }
   );
+  const [optInLoading, setOptInLoading] = useState(false);
+  const [isOptedIn, setIsOptedIn] = useState<boolean | null>(null);
 
   const getAcceptForPurpose = (purpose: typeof uploadPurpose) => {
     if (purpose === 'unit_data') return '.xlsx,.xls,.csv';
@@ -115,6 +118,20 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
       loadProjectData();
     }
   }, [projectId]);
+
+  // Load opt-in state for this project
+  useEffect(() => {
+    (async () => {
+      try {
+        if (!projectId) return;
+        const opted = await promotionService.getProjectOptIn(projectId);
+        setIsOptedIn(opted);
+      } catch (e) {
+        // default stays null -> disabled button until loaded
+        setIsOptedIn(false);
+      }
+    })();
+  }, [projectId]);
   
   // Debug: Log displayConfig whenever it changes
   useEffect(() => {
@@ -136,7 +153,7 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
       console.log('Loading project data for ID:', projectId);
       
       // Load project data
-      const projectData = await projectService.getProject(projectId!);
+      const projectData = await projectService.getProject(projectId as string);
       console.log('Project loaded:', projectData);
       
       // Load project files from database
@@ -144,7 +161,7 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
       const { data: files, error: filesError } = await supabase
         .from('project_files')
         .select('*')
-        .eq('project_id', projectId)
+        .eq('project_id', projectId as string)
         // fetch ALL purposes; Developer interface shows everything
         .order('uploaded_at', { ascending: false });
 
@@ -159,7 +176,7 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
       // Load units data
       try {
         console.log('🔍 Starting to load units for project:', projectId);
-        const unitsData = await unitService.getUnits(projectId!);
+        const unitsData = await unitService.getUnits(projectId as string);
         console.log('✅ Units loaded:', unitsData);
         console.log('📊 Units count:', unitsData.length);
         if (unitsData.length > 0) {
@@ -413,6 +430,27 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
     return 'Launching Soon';
   };
 
+  const handlePromoteThisProject = async () => {
+    // Navigate to promotions feed filtered by this project
+    if (!projectId) return;
+    navigate(`/mobile/agent/promotion?projectId=${projectId}`);
+  };
+
+  const handleToggleOptIn = async () => {
+    if (!projectId || isOptedIn === null) return;
+    try {
+      setOptInLoading(true);
+      await promotionService.setProjectOptIn(projectId, !isOptedIn);
+      setIsOptedIn(!isOptedIn);
+      setToast({ visible: true, text: !isOptedIn ? 'Opted in for promotions' : 'Opted out of promotions', type: 'success' });
+    } catch (e: any) {
+      setToast({ visible: true, text: e?.message || 'Failed to update preference', type: 'error' });
+    } finally {
+      setOptInLoading(false);
+      setTimeout(() => setToast(t => ({ ...t, visible: false })), 2200);
+    }
+  };
+
   const getAvailabilityStatus = (project: Project) => {
     const totalUnits = project.total_units || 0;
     const leadsCount = project.leads_count || 0;
@@ -477,7 +515,7 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
                   Connectivity
                 </h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {project.connectivity.map((conn, index) => (
+                  {project.connectivity.map((conn: any, index) => (
                     <div key={index} style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -488,7 +526,7 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
                     }}>
                       <MapPin size={16} color="var(--gray-500)" />
                       <span style={{ fontSize: '14px', color: 'var(--gray-700)' }}>
-                        {typeof conn === 'string' ? conn : `${conn.name} - ${conn.distance}`}
+                        {typeof conn === 'string' ? conn : `${(conn as any)?.name ?? ''}${(conn as any)?.distance ? ` - ${(conn as any).distance}` : ''}`}
                       </span>
                     </div>
                   ))}
@@ -502,7 +540,7 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
                   Nearby Landmarks
                 </h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {project.landmarks.map((landmark, index) => (
+                  {project.landmarks.map((landmark: any, index) => (
                     <div key={index} style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -563,15 +601,15 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
                 flexWrap: 'wrap'
               }}>
                 {[
-                  { id: 'unit_data', label: 'Upload Unit Data' },
-                  { id: 'brochure', label: 'Upload Brochure' },
-                  { id: 'floor_plan', label: 'Upload Floor Plan' },
-                  { id: 'image', label: 'Upload Image' },
-                  { id: 'document', label: 'Upload Document' }
-                ].map(btn => (
+                  { id: 'unit_data' as const, label: 'Upload Unit Data' },
+                  { id: 'brochure' as const, label: 'Upload Brochure' },
+                  { id: 'floor_plan' as const, label: 'Upload Floor Plan' },
+                  { id: 'image' as const, label: 'Upload Image' },
+                  { id: 'document' as const, label: 'Upload Document' }
+                ].map((btn: { id: 'unit_data' | 'brochure' | 'floor_plan' | 'image' | 'document'; label: string; }) => (
                   <button
                     key={btn.id}
-                    onClick={() => projectId && handleOpenFilePicker(btn.id as any)}
+                    onClick={() => handleOpenFilePicker(btn.id)}
                     style={{
                       padding: '10px 12px',
                       backgroundColor: 'var(--primary-600)',
@@ -637,7 +675,7 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
                     {canUploadFiles(role) && (
                       <div style={{ marginTop: '12px' }}>
                         <button
-                          onClick={() => projectId && handleOpenFilePicker('brochure')}
+                          onClick={() => handleOpenFilePicker('brochure')}
                           style={{
                             padding: '10px 16px',
                             backgroundColor: 'var(--primary-600)',
@@ -775,7 +813,7 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
                         flexShrink: 0
                       }}>
                         <button
-                          onClick={() => handleViewFile(file.url, file.name)}
+                          onClick={() => handleViewFile(file.url, file.name || 'file')}
                           style={{
                             padding: '10px',
                             backgroundColor: 'var(--primary-50)',
@@ -802,7 +840,7 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
                           <Eye size={18} />
                         </button>
                         <button
-                          onClick={() => handleDownloadFile(file.url, file.name)}
+                          onClick={() => handleDownloadFile(file.url, file.name || 'file')}
                           style={{
                             padding: '10px',
                             backgroundColor: 'var(--success-50)',
@@ -829,7 +867,7 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
                           <Download size={18} />
                         </button>
                         <button
-                          onClick={() => handleShareFile(file.url, file.name)}
+                          onClick={() => handleShareFile(file.url, (file.name || 'file') as string)}
                           style={{
                             padding: '10px',
                             backgroundColor: 'var(--warning-50)',
@@ -875,11 +913,11 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
                 <div style={{ marginBottom: '20px' }}>
                   {projectId && (
                     <UnitAvailabilitySummary 
-                      projectId={projectId} 
+                      projectId={projectId as string} 
                       onDataLoaded={(summary) => {
                         console.log('Unit summary loaded:', summary);
                       }}
-                      onUploadClick={() => projectId && handleOpenFilePicker('unit_data')}
+                      onUploadClick={() => handleOpenFilePicker('unit_data')}
                       canUpload={canUploadFiles(role)}
                     />
                   )}
@@ -1358,6 +1396,42 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
             </span>
           </div>
         </div>
+
+        {/* Promote actions */}
+        <div style={{ display: 'flex', gap: '8px', marginTop: '16px', flexWrap: 'wrap' }}>
+          <button
+            onClick={handlePromoteThisProject}
+            style={{
+              backgroundColor: '#016A5D',
+              color: 'white',
+              border: 'none',
+              borderRadius: '8px',
+              padding: '10px 14px',
+              fontSize: '14px',
+              fontWeight: 600,
+              cursor: 'pointer'
+            }}
+          >
+            Promote this Project
+          </button>
+          <button
+            onClick={handleToggleOptIn}
+            disabled={optInLoading || isOptedIn === null}
+            style={{
+              backgroundColor: 'white',
+              color: '#016A5D',
+              border: '1px solid #016A5D',
+              borderRadius: '8px',
+              padding: '10px 14px',
+              fontSize: '14px',
+              fontWeight: 600,
+              opacity: optInLoading ? 0.7 : 1,
+              cursor: 'pointer'
+            }}
+          >
+            {isOptedIn ? 'Opt-out of Notifications' : 'Opt-in for Notifications'}
+          </button>
+        </div>
       </div>
 
       {/* Tabbed Navigation */}
@@ -1438,7 +1512,7 @@ export const MobileAgentPropertyDetailsPage: React.FC<PropertyDetailsPageProps> 
           ref={fileInputRef}
           type="file"
           style={{ display: 'none' }}
-          onChange={projectId ? handleFileSelected : undefined}
+          onChange={(e) => handleFileSelected(e as any)}
         />
       )}
 

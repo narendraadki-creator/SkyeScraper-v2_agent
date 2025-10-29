@@ -192,24 +192,23 @@ export const RoleBasedBottomNavigation: React.FC = () => {
                 flexDirection: 'column',
                 alignItems: 'center',
                 gap: '4px',
-                padding: '8px 12px',
+                padding: '12px',
                 backgroundColor: 'transparent',
                 border: 'none',
                 borderRadius: '8px',
                 cursor: 'pointer',
                 transition: 'all 0.2s ease',
                 color: item.isActive ? '#016A5D' : '#777777',
-                minWidth: '60px'
+                minWidth: '60px',
+                minHeight: '60px'
               }}
-              onMouseOver={(e) => {
-                if (!item.isActive) {
-                  e.currentTarget.style.backgroundColor = 'rgba(1, 106, 93, 0.05)';
-                }
+              onMouseOver={undefined}
+              onMouseOut={undefined}
+              onTouchStart={(e) => {
+                (e.currentTarget as HTMLButtonElement).style.opacity = '0.8';
               }}
-              onMouseOut={(e) => {
-                if (!item.isActive) {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                }
+              onTouchEnd={(e) => {
+                (e.currentTarget as HTMLButtonElement).style.opacity = '1';
               }}
             >
               <div style={{

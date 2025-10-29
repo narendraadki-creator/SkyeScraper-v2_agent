@@ -16,6 +16,7 @@ import { MobileProjectUnitsPage } from './pages/MobileProjectUnitsPage';
 import { MobileDeveloperProjectDetailsPage } from './pages/MobileDeveloperProjectDetailsPage';
 import { MobileAgentPromotionsPage } from './pages/MobileAgentPromotionsPage';
 import { MobileDeveloperPromotionsPage } from './pages/MobileDeveloperPromotionsPage';
+import { MobileAgentPromotionDetailsPage } from './pages/MobileAgentPromotionDetailsPage';
 import { MobileDeveloperSettingsPageWrapper } from './pages/MobileDeveloperSettingsPage';
 import { MobileAgentProjectEditPage } from './pages/MobileAgentProjectEditPage';
 import { MobileAgentUnitsPage } from './pages/MobileAgentUnitsPage';
@@ -89,6 +90,18 @@ const AuthRouter: React.FC = () => {
           user ? (
             <AgentRoute>
               <MobileAgentPromotionsPage />
+            </AgentRoute>
+          ) : (
+            <Navigate to="/login" replace />
+          )
+        } 
+      />
+      <Route 
+        path="/mobile/agent/promotion/:promotionId" 
+        element={
+          user ? (
+            <AgentRoute>
+              <MobileAgentPromotionDetailsPage />
             </AgentRoute>
           ) : (
             <Navigate to="/login" replace />

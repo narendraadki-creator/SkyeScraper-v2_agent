@@ -1,20 +1,34 @@
 {
-  "name": "skyescraper",
+  "name": "property-agent-mobile",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
+  "description": "SkyeScraper Mobile Application",
+  "mobile": true,
+  "engines": {
+    "node": ">=16.0.0"
+  },
   "scripts": {
     "dev": "vite",
     "dev:fast": "vite --force",
     "build": "tsc && vite build",
     "build:fast": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "assets:placeholders": "node ./scripts/generate-mobile-assets.mjs",
+    "build:mobile": "vite build",
+    "cap:add:android": "npx cap add android",
+    "cap:sync": "npx cap sync",
+    "cap:open:android": "npx cap open android"
   },
   "devDependencies": {
     "typescript": "~5.8.3",
     "vite": "^7.1.7"
   },
   "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/ios": "^7.4.3",
     "@headlessui/react": "^2.2.9",
     "@supabase/supabase-js": "^2.58.0",
     "@tailwindcss/postcss": "^4.1.13",
@@ -29,6 +43,7 @@
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-router-dom": "^7.9.3",
+    "sharp": "^0.34.4",
     "tailwind-merge": "^3.3.1",
     "tailwindcss": "^4.1.13",
     "xlsx": "^0.18.5"

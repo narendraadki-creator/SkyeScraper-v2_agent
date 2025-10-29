@@ -188,8 +188,9 @@ a {
   color: #646cff;
   text-decoration: inherit;
 }
-a:hover {
-  color: #535bf2;
+/* Disable hover emphasis on touch devices */
+@media (hover: none) {
+  a:hover { color: inherit; }
 }
 
 body {
@@ -206,10 +207,19 @@ h1 {
 }
 
 #app {
-  max-width: 1280px;
+  /* Mobile-first container */
+  max-width: 100%;
   margin: 0 auto;
-  padding: 2rem;
+  padding: 16px;
   text-align: center;
+}
+
+/* Tablet adjustments only */
+@media (min-width: 768px) {
+  #app {
+    max-width: 768px;
+    padding: 24px;
+  }
 }
 
 .logo {
@@ -218,11 +228,10 @@ h1 {
   will-change: filter;
   transition: filter 300ms;
 }
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.vanilla:hover {
-  filter: drop-shadow(0 0 2em #3178c6aa);
+/* Touch feedback instead of hover */
+.logo:active {
+  transform: scale(0.98);
+  opacity: 0.9;
 }
 
 .card {
@@ -244,9 +253,28 @@ button {
   cursor: pointer;
   transition: border-color 0.25s;
 }
-button:hover {
-  border-color: #646cff;
+@media (hover: none) {
+  button:hover { border-color: transparent; }
 }
+/* Touch target minimums */
+.btn, button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 12px 20px;
+}
+.nav-item {
+  min-height: 60px;
+  padding: 12px;
+}
+/* Touch feedback */
+.card:active, .btn:active, button:active, .nav-item:active {
+  transform: scale(0.98);
+  opacity: 0.8;
+}
+
+/* Readability */
+.text-body { font-size: 16px; line-height: 1.5; }
+.text-caption { font-size: 14px; }
 button:focus,
 button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;

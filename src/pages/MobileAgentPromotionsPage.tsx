@@ -1,10 +1,34 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { RoleBasedBottomNavigation } from '../components/mobile/RoleBasedBottomNavigation';
 import { Star, TrendingUp, Gift, Percent, ArrowLeft } from 'lucide-react';
+import { promotionService } from '../services/promotionService';
+import type { Promotion } from '../types/promotion';
 
 export const MobileAgentPromotionsPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [promotions, setPromotions] = useState<Promotion[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const params = new URLSearchParams(location.search);
+        const projectId = params.get('projectId') || undefined;
+        const { promotions } = await promotionService.listAgentPromotions(projectId ? { project_id: projectId } : undefined);
+        setPromotions(promotions);
+      } catch (e: any) {
+        console.error('Failed to load promotions:', e);
+        setError(e?.message || 'Failed to load promotions');
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [location.search]);
 
   return (
     <div style={{
@@ -60,86 +84,123 @@ export const MobileAgentPromotionsPage: React.FC = () => {
 
       {/* Content */}
       <div style={{ padding: '20px' }}>
-        <div style={{
-          backgroundColor: 'white',
-          borderRadius: '12px',
-          padding: '24px',
-          marginBottom: '16px',
-          border: '1px solid rgba(1, 106, 93, 0.1)',
-          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
-          textAlign: 'center'
-        }}>
-          <Star size={48} color="#CBA135" style={{ marginBottom: '16px' }} />
-          <h2 style={{
-            fontSize: '20px',
-            fontWeight: '600',
-            color: '#333333',
-            marginBottom: '12px',
-            fontFamily: 'Montserrat, sans-serif'
+        {loading && (
+          <div style={{
+            backgroundColor: 'white',
+            borderRadius: '12px',
+            padding: '24px',
+            border: '1px solid rgba(1, 106, 93, 0.1)',
+            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+            textAlign: 'center'
           }}>
-            Coming Soon!
-          </h2>
-          <p style={{
-            fontSize: '16px',
-            color: '#777777',
-            fontFamily: 'Montserrat, sans-serif'
-          }}>
-            Exciting promotions and exclusive deals will be available here soon.
-          </p>
-        </div>
+            <p style={{ fontSize: '16px', color: '#777777', margin: 0 }}>Loading promotions...</p>
+          </div>
+        )}
 
-        <div style={{
-          backgroundColor: 'white',
-          borderRadius: '12px',
-          padding: '20px',
-          border: '1px solid rgba(1, 106, 93, 0.1)',
-          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)'
-        }}>
-          <h3 style={{
-            fontSize: '18px',
-            fontWeight: '600',
-            color: '#333333',
-            marginBottom: '16px',
-            fontFamily: 'Montserrat, sans-serif'
+        {error && !loading && (
+          <div style={{
+            backgroundColor: 'white',
+            borderRadius: '12px',
+            padding: '24px',
+            border: '1px solid rgba(239, 68, 68, 0.2)',
+            boxShadow: '0 4px 20px rgba(239, 68, 68, 0.1)'
           }}>
-            What to Expect:
-          </h3>
-          <ul style={{
-            listStyle: 'none',
-            padding: 0,
-            margin: 0
+            <p style={{ fontSize: '16px', color: '#EF4444', margin: 0 }}>{error}</p>
+          </div>
+        )}
+
+        {!loading && !error && promotions.length === 0 && (
+          <div style={{
+            backgroundColor: 'white',
+            borderRadius: '12px',
+            padding: '24px',
+            border: '1px solid rgba(1, 106, 93, 0.1)',
+            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+            textAlign: 'center'
           }}>
-            {[
-              { icon: TrendingUp, text: 'Limited time offers' },
-              { icon: Gift, text: 'Exclusive agent rewards' },
-              { icon: Percent, text: 'Special commission rates' },
-              { icon: Star, text: 'Featured properties' }
-            ].map((item, index) => (
-              <li key={index} style={{
-                display: 'flex',
-                alignItems: 'center',
-                padding: '12px 0',
-                borderBottom: index < 3 ? '1px solid rgba(1, 106, 93, 0.1)' : 'none'
-              }}>
-                <div style={{
-                  backgroundColor: 'rgba(1, 106, 93, 0.1)',
-                  borderRadius: '8px',
-                  padding: '8px',
-                  marginRight: '12px'
-                }}>
-                  <item.icon size={20} color="#016A5D" />
+            <Star size={48} color="#CBA135" style={{ marginBottom: '16px' }} />
+            <h2 style={{ fontSize: '20px', fontWeight: '600', color: '#333333', marginBottom: '12px' }}>
+              No active promotions right now
+            </h2>
+            <p style={{ fontSize: '16px', color: '#777777' }}>
+              Check back later for new offers from developers.
+            </p>
+            {new URLSearchParams(location.search).get('projectId') && (
+              <div style={{ marginTop: 12 }}>
+                <button
+                  onClick={() => navigate('/mobile/agent/promotion')}
+                  style={{
+                    backgroundColor: '#016A5D',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: 8,
+                    padding: '10px 14px',
+                    fontSize: 14,
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
+                  View all promotions
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {!loading && !error && promotions.length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {promotions.map((p) => (
+              <button key={p.id}
+                onClick={() => navigate(`/mobile/agent/promotion/${p.id}`)}
+                style={{
+                  textAlign: 'left',
+                  backgroundColor: 'white',
+                  borderRadius: '12px',
+                  padding: '16px',
+                  border: '1px solid rgba(1, 106, 93, 0.1)',
+                  boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div style={{ fontSize: '14px', color: '#016A5D', fontWeight: 600 }}>
+                      {p.project?.name || 'All Properties'}
+                    </div>
+                    <div style={{ fontSize: '16px', fontWeight: 600, color: '#111827', marginTop: '4px' }}>
+                      {p.title}
+                    </div>
+                  </div>
+                  <Percent size={20} color="#CBA135" />
                 </div>
-                <span style={{
-                  fontSize: '16px',
-                  color: '#333333',
-                  fontFamily: 'Montserrat, sans-serif'
-                }}>
-                  {item.text}
-                </span>
-              </li>
+                {p.description && (
+                  <div style={{ fontSize: '14px', color: '#6B7280', marginTop: '8px' }}>
+                    {p.description}
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap' }}>
+                  {p.discount_percentage != null && (
+                    <span style={{
+                      fontSize: '12px',
+                      color: '#016A5D',
+                      backgroundColor: 'rgba(1,106,93,0.08)',
+                      padding: '6px 10px',
+                      borderRadius: '9999px',
+                      border: '1px solid rgba(1,106,93,0.15)'
+                    }}>
+                      {p.discount_percentage}% OFF
+                    </span>
+                  )}
+                  <span style={{ fontSize: '12px', color: '#6B7280' }}>
+                    Valid {p.start_date} - {p.end_date}
+                  </span>
+                </div>
+                <div style={{ marginTop: '12px', fontSize: '12px', color: '#016A5D', fontWeight: 600 }}>
+                  View Details
+                </div>
+              </button>
             ))}
-          </ul>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Role-Based Bottom Navigation */}

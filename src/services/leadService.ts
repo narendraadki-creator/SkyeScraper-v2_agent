@@ -95,7 +95,7 @@ export const leadService = {
       .eq('organization_id', employee.organization_id);
 
     // Apply filters
-    if (filters?.status) {
+    if (filters?.status && filters.status !== 'all') {
       query = query.eq('status', filters.status);
     }
     if (filters?.stage) {
