@@ -109,6 +109,21 @@ const AuthRouter: React.FC = () => {
         } 
       />
       <Route 
+        path="/mobile/agent/map" 
+        element={
+          user ? (
+            <AgentRoute>
+              {/* Lazy import wrapper to avoid large map bundle on initial load */}
+              <React.Suspense fallback={<div className="p-4">Loading map...</div>}>
+                {React.createElement(React.lazy(() => import('./pages/MobileAgentMapPage')))}
+              </React.Suspense>
+            </AgentRoute>
+          ) : (
+            <Navigate to="/login" replace />
+          )
+        } 
+      />
+      <Route 
         path="/mobile/agent/settings" 
         element={
           user ? (

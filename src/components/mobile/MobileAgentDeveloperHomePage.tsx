@@ -481,7 +481,7 @@ export const MobileAgentDeveloperHomePage: React.FC = () => {
         ) : (
           <div style={{ 
             display: 'grid', 
-            gridTemplateColumns: 'repeat(2, 1fr)', 
+            gridTemplateColumns: '1fr', 
             gap: '24px' 
           }}>
             {sortedProjects.map((project) => (

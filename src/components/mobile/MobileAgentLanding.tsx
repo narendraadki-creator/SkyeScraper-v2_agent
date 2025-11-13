@@ -796,7 +796,7 @@ export const MobileAgentLanding: React.FC<MobileAgentLandingProps> = () => {
           /* Results Grid - Shows Developers or Projects */
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gridTemplateColumns: '1fr',
             gap: '24px',
             margin: '0 auto'
           }}>
